@@ -58,6 +58,25 @@ export class CompilersComponent {
                             e.target = t[1];
                         }
 
+                        // Prefer scheduler-provided probe metadata over parsing
+                        // compiler-specific -v output. Keep the parser above as
+                        // a fallback for environments created by older schedulers.
+                        if (e.compilerInfo && e.compilerInfo.version) {
+                            const compilerVersion = e.compilerInfo.version;
+                            if (e.compilerInfo.type !== 'unknown') {
+                                info.name = e.compilerInfo.type;
+                            }
+                            info.major = compilerVersion.major || 0;
+                            info.minor = compilerVersion.minor || 0;
+                            info.patch = compilerVersion.patch || 0;
+                            info.version = `${info.major}.${info.minor}.${info.patch}`;
+
+                            const targetInfo = /^target=(.*)$/m.exec(e.compilerInfo.input || '');
+                            if (targetInfo) {
+                                e.target = targetInfo[1];
+                            }
+                        }
+
                         e.compiler = info;
                         envs.push(e);
                     }

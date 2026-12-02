@@ -3,8 +3,11 @@
 // socket so the visualizations can be worked on without a real build farm.
 //
 //   npm run build -- --configuration development
-//   node scripts/mock-scheduler.js [--port 8097] [--root dist/ui/browser]
-//   open http://localhost:8097/
+//   node scripts/mock-scheduler.js [--port 18097] [--root dist/ui/browser]
+//   open http://localhost:18097/
+//
+// The default port stays clear of a real scheduler's 8097/8098 so both can
+// run on the same machine.
 //
 // With --replay FILE it instead plays back a recording made against a real
 // scheduler (one {"t": ms, "m": message} JSON object per line), looping:
@@ -26,7 +29,7 @@ function arg(name, def) {
     return idx !== -1 && idx + 1 < process.argv.length ? process.argv[idx + 1] : def;
 }
 
-const port = parseInt(arg("port", "8097"));
+const port = parseInt(arg("port", "18097"));
 const root = path.resolve(arg("root", path.join(__dirname, "..", "dist", "ui", "browser")));
 const speed = parseFloat(arg("speed", "1"));
 const replayFile = arg("replay");
@@ -101,7 +104,7 @@ function builderInfo(b, type) {
     return {
         type, id: legacy ? undefined : b.id, created: b.created, ip: b.ip, name: b.name, hostname: b.hostname, slots: b.slots, port: b.port,
         jobsPerformed: b.jobsPerformed, compileSpeed: 0, uploadSpeed: 0, system: "Linux x86_64",
-        created: new Date().toString(), npmVersion: "5.0.24", environments: ["abc123"], labels: b.labels
+        npmVersion: "5.0.24", environments: ["abc123"], labels: b.labels
     };
 }
 

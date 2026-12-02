@@ -8,10 +8,11 @@ Run `ng serve` for a dev server. Navigate to `http://localhost:4200/`. The app w
 
 ## Mock scheduler
 
-Run `npm run mock` to build the UI and serve it on `http://localhost:8097/`
+Run `npm run mock` to build the UI and serve it on `http://localhost:18097/`
 together with a fake scheduler monitor socket that simulates builders, clients,
 cache hits, compiles, failures and builder churn. Options:
-`node scripts/mock-scheduler.js --port 8097 --speed 1 --root dist/ui/browser`.
+`node scripts/mock-scheduler.js --port 18097 --speed 1 --root dist/ui/browser`.
+The default port is kept away from a real scheduler's 8097/8098.
 
 `--replay FILE` plays back a recording of a real scheduler instead (record one
 with `--record ws://scheduler:8097 --seconds 120 > farm.jsonl`), and `--legacy`

@@ -193,6 +193,18 @@ test("builder ids keep same-address builders apart", () => {
     assert.strictEqual(second.displayName, "10.0.0.1");
 });
 
+test("builders with ids are removed by id alone", () => {
+    const { m } = model();
+    m.handle(builder({ id: 7 }), T0);
+    // created differing between add and remove must not keep it around.
+    m.handle(builder({ id: 7, type: "builderRemoved" }), T0);
+    assert.strictEqual(m.builders.size, 0);
+    // Reconnecting gets a new id; the old one must not linger next to it.
+    m.handle(builder({ id: 8 }), T0);
+    assert.strictEqual(m.builders.size, 1);
+    assert.ok(m.builders.has("#8"));
+});
+
 test("jobStarted without builder ip is matched by port and hostname", () => {
     const { m } = model();
     m.handle(builder({ ip: "10.0.0.1", hostname: "h1", name: "x1" }), T0);

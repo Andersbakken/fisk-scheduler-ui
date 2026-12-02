@@ -256,10 +256,8 @@ export class LiveRenderer {
     private drawTimeline(r: Rect, now: number): void {
         const ctx = this.ctx;
         this.panel(r);
-        this.title(r, `Activity - last ${formatDuration(this.windowMs)}`, [
-            ["compiling (by client)", Palette.compile], ["waiting", Palette.queued], ["capacity", Palette.capacity],
-            ["cache hits/s", Palette.hit], ["compiles/s", Palette.compile], ["failed/s", Palette.fail]
-        ]);
+        // The two halves are explained by captions inside the plot.
+        this.title(r, `Activity - last ${formatDuration(this.windowMs)}`, []);
 
         const plot: Rect = { x: r.x + 44, y: r.y + 30, w: r.w - 56, h: r.h - 52 };
         this.timelinePlot = plot;
@@ -437,9 +435,8 @@ export class LiveRenderer {
         ctx.textAlign = "right";
         ctx.fillText(compact(maxActive), plot.x - 6, yUp(maxActive) + 4);
         ctx.fillText(compact(maxActive / 2), plot.x - 6, yUp(maxActive / 2) + 4);
-        ctx.fillText("slots", plot.x - 6, axisY - 3);
+        ctx.fillText("0", plot.x - 6, axisY + 4);
         ctx.fillText(`${compact(maxRate)}/s`, plot.x - 6, plot.y + plot.h);
-        ctx.fillText("done", plot.x - 6, axisY + 12);
         ctx.textAlign = "center";
         for (let t = Math.ceil(start / step) * step; t <= now; t += step) {
             if (now - t < step * 0.4)
@@ -449,6 +446,53 @@ export class LiveRenderer {
         ctx.textAlign = "right";
         ctx.fillText("now", plot.x + plot.w, plot.y + plot.h + 14);
         ctx.textAlign = "left";
+
+        // What each half means, in the outer corners where the data rarely
+        // reaches. The colored words double as the legend.
+        const sep: [string, string] = ["  \u00b7  ", Palette.faint];
+        const captionW = capacityOnScale ? plot.w - 12 : plot.w - 190;
+        this.caption(plot.x + 6, plot.y + 4, captionW, [
+            ["Busy slots", Palette.text], [" by client", Palette.dim], sep,
+            ["waiting to start", Palette.queued], sep, ["- - capacity", Palette.capacity]
+        ]);
+        this.caption(plot.x + 6, plot.y + plot.h - 20, plot.w - 12, [
+            ["Finished per second", Palette.text], sep,
+            ["cache hits", Palette.hit], sep, ["compiled", Palette.compile], sep, ["failed", Palette.fail]
+        ]);
+    }
+
+    // Text runs on a translucent backing so they stay readable over the
+    // chart. Runs that don't fit in maxW are left out.
+    private caption(x: number, y: number, maxW: number, runs: Array<[string, string]>): void {
+        const ctx = this.ctx;
+        const fonts = runs.map((_r, i) => i === 0 ? `600 11px ${Font}` : `11px ${Font}`);
+        let count = 0, width = 0;
+        for (let i = 0; i < runs.length; ++i) {
+            const w = this.measure(runs[i][0], fonts[i]);
+            if (width + w > maxW - 12)
+                break;
+            width += w;
+            ++count;
+        }
+        // Don't end on a separator.
+        while (count > 1 && runs[count - 1][0].trim() === "\u00b7") {
+            --count;
+            width -= this.measure(runs[count][0], fonts[count]);
+        }
+        if (!count)
+            return;
+        ctx.globalAlpha = 0.82;
+        ctx.fillStyle = Palette.panel;
+        roundRect(ctx, x, y, width + 12, 16, 4);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+        let cx = x + 6;
+        for (let i = 0; i < count; ++i) {
+            ctx.font = fonts[i];
+            ctx.fillStyle = runs[i][1];
+            ctx.fillText(runs[i][0], cx, y + 12);
+            cx += this.measure(runs[i][0], fonts[i]);
+        }
     }
 
     // ------------------------------------------------------------ builders

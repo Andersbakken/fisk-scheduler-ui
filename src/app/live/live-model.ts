@@ -365,8 +365,11 @@ export class LiveModel {
         const b = this.builders.get(key);
         if (!b)
             return;
-        b.members.delete(String(msg.created || ""));
-        if (b.members.size) {
+        // With a scheduler-provided id the key alone is the builder. Members
+        // only exist to tell apart id-less builders sharing an address.
+        if (typeof msg.id !== "number")
+            b.members.delete(String(msg.created || ""));
+        if (typeof msg.id !== "number" && b.members.size) {
             this.resizeBuilder(b, sum(b.members));
             this.invalidate();
             return;

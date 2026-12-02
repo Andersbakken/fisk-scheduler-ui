@@ -23,6 +23,7 @@ export class PieChartComponent implements OnDestroy {
     maxJobs: number = 0;
     maxJobsData: any = {};
     jobs = new Map();
+    builders = new Set<string>();
     clientJobs = [];
     minTime = 5000;
     pieBuilding: boolean;
@@ -66,6 +67,10 @@ export class PieChartComponent implements OnDestroy {
                 break;
             case "schedulerInfo":
                 console.log("got scheduler info", data);
+                break;
+            case "jobScheduled":
+            case "jobReleased":
+                // Only used by the live view.
                 break;
             case "uiInfo":
                 console.log("got ui version", data.package.version);
@@ -451,6 +456,7 @@ export class PieChartComponent implements OnDestroy {
         this.maxJobs = 0;
         this.maxJobsData = {};
         this.jobs = new Map();
+        this.builders = new Set<string>();
         this.clientJobs = [];
     }
 
@@ -562,11 +568,18 @@ export class PieChartComponent implements OnDestroy {
     }
 
     _builderAdded(builder) {
+        // sendInfo may be requested by more than one view, ignore repeats.
+        const id = this._builderId(builder);
+        if (this.builders.has(id))
+            return;
+        this.builders.add(id);
         this.maxJobs += builder.slots;
         this._updateMaxJobsData();
     }
 
     _builderRemoved(builder) {
+        if (!this.builders.delete(this._builderId(builder)))
+            return;
         this.maxJobs -= builder.slots;
         this._updateMaxJobsData();
         if (this.maxJobs < 0) {

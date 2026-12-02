@@ -1,26 +1,54 @@
 <div class="space" [style.minHeight]="minHeight" id="configTab">
   <mat-form-field class="full-width">
-    <input matInput placeholder="Scheduler" [ngModel]="scheduler" (ngModelChange)="update('scheduler', $event)">
+    <mat-label>Scheduler</mat-label>
+    <input matInput [ngModel]="scheduler" (ngModelChange)="update('scheduler', $event)">
+    <mat-hint>Host name of the fisk scheduler</mat-hint>
   </mat-form-field>
   <mat-form-field class="full-width">
-    <input matInput type="number" max="65536" placeholder="Port" [ngModel]="port" (ngModelChange)="updateInt('port', $event)">
+    <mat-label>Port</mat-label>
+    <input matInput type="number" max="65536" [ngModel]="port" (ngModelChange)="updateInt('port', $event)">
+    <mat-hint>Scheduler port, usually 8097 (8098 for https)</mat-hint>
   </mat-form-field>
   <mat-form-field class="full-width">
-    <input matInput type="number" max="65536" placeholder="Legend Space" [ngModel]="chartLegendSpace" (ngModelChange)="updateInt('chartLegendSpace', $event)">
+    <mat-label>Legend space</mat-label>
+    <input matInput type="number" max="65536" [ngModel]="chartLegendSpace" (ngModelChange)="updateInt('chartLegendSpace', $event)">
+    <mat-hint>Width in pixels of the client list (pie chart legend and Live view client column)</mat-hint>
   </mat-form-field>
   <mat-form-field class="full-width">
-    <input matInput placeholder="Client" [ngModel]="client" (ngModelChange)="update('client', $event)">
+    <mat-label>Live view history (seconds)</mat-label>
+    <input matInput type="number" min="30" max="1800" [ngModel]="liveWindow" (ngModelChange)="updateInt('liveWindow', $event)">
+    <mat-hint>Time span of the Live view timeline, 30 to 1800 seconds</mat-hint>
   </mat-form-field>
-  <mat-form-field>
-    Background <input matInput [colorPicker]="bgcolor" (colorPickerChange)="update('bgcolor', $event)" [style.background]="bgcolor">
+  <mat-form-field class="full-width">
+    <mat-label>Live view theme</mat-label>
+    <mat-select [value]="liveTheme" (selectionChange)="updateTheme($event.value)">
+      <mat-option value="dark">Dark</mat-option>
+      <mat-option value="light">Light</mat-option>
+      <mat-option value="auto">Match system setting</mat-option>
+    </mat-select>
+    <mat-hint>Color scheme of the Live view</mat-hint>
   </mat-form-field>
-  <mat-form-field>
-    Foreground <input matInput [colorPicker]="fgcolor" (colorPickerChange)="update('fgcolor', $event)" [style.background]="fgcolor">
+  <mat-form-field class="full-width">
+    <mat-label>Highlighted client</mat-label>
+    <input matInput [ngModel]="client" (ngModelChange)="update('client', $event)">
+    <mat-hint>Client name, host name or IP to draw in the colors below</mat-hint>
   </mat-form-field>
-  <div>
-    <mat-checkbox matInput [ngModel]="pieBuilding" (ngModelChange)="updateBool('pieBuilding', $event)">Represent 100% of pie chart as currently building jobs</mat-checkbox>
+  <div class="colors">
+    <mat-form-field>
+      <mat-label>Background color</mat-label>
+      <input matInput [value]="bgcolor" [colorPicker]="bgcolor" [cpUseRootViewContainer]="true" cpPosition="bottom" (colorPickerChange)="update('bgcolor', $event)" readonly>
+      <span matSuffix class="swatch" [style.background]="bgcolor"></span>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>Foreground color</mat-label>
+      <input matInput [value]="fgcolor" [colorPicker]="fgcolor" [cpUseRootViewContainer]="true" cpPosition="bottom" (colorPickerChange)="update('fgcolor', $event)" readonly>
+      <span matSuffix class="swatch" [style.background]="fgcolor"></span>
+    </mat-form-field>
   </div>
   <div>
-    <mat-checkbox matInput [ngModel]="noAnimate" (ngModelChange)="updateBool('noAnimate', $event)">Don't animate the pie chart</mat-checkbox>
+    <mat-checkbox [ngModel]="pieBuilding" (ngModelChange)="updateBool('pieBuilding', $event)">Represent 100% of pie chart as currently building jobs</mat-checkbox>
+  </div>
+  <div>
+    <mat-checkbox [ngModel]="noAnimate" (ngModelChange)="updateBool('noAnimate', $event)">Don't animate the charts</mat-checkbox>
   </div>
 </div>

@@ -1,6 +1,7 @@
-import { Component, AfterViewInit, ViewChild } from '@angular/core';
+import { Component, AfterViewInit, ViewChild, ViewContainerRef } from '@angular/core';
 import { Router, NavigationEnd } from '@angular/router';
 import { TabChangedService } from './tab-changed.service';
+import { LiveModelService } from './live/live-model.service';
 
 @Component({
     selector: 'app-root',
@@ -12,13 +13,18 @@ export class AppComponent {
     currentTab: number = undefined;
     currentName: string = undefined;
     navLinks = [
+        { path: "/live", label: "Live" },
         { path: "/pie-chart", label: "Pie Chart" },
         { path: "/logs", label: "Logs" },
         { path: "/compilers", label: "Compilers" },
         { path: "/config", label: "Config" },
     ];
 
-    constructor(private tabChanged: TabChangedService, private router: Router) {
+    // LiveModelService is injected here so it starts collecting history right away.
+    // vcRef is public for ngx-color-picker's cpUseRootViewContainer, which puts
+    // the picker at the root so form fields don't clip it.
+    constructor(private tabChanged: TabChangedService, private router: Router, private live: LiveModelService,
+                public vcRef: ViewContainerRef) {
         router.events.forEach((event) => {
             if (event instanceof NavigationEnd) {
                 const url = event.urlAfterRedirects;

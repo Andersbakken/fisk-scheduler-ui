@@ -12,6 +12,8 @@ export class ConfigComponent {
     scheduler: string;
     port: number;
     chartLegendSpace: number;
+    liveWindow: number;
+    liveTheme: string;
     fgcolor: string;
     bgcolor: string;
     client: string;
@@ -26,9 +28,12 @@ export class ConfigComponent {
         this.port = webSocketLocation.port;
         this.scheduler = webSocketLocation.host;
         this.chartLegendSpace = config.get("chart-legend-space", 400);
+        this.liveWindow = config.get("live-window", 300);
+        this.liveTheme = config.get("live-theme", "dark");
         this.client = config.get("client", "");
-        this.fgcolor = config.get("fgcolor", "#ffffff");
-        this.bgcolor = config.get("bgcolor", "#ff0000");
+        // An earlier build could store "" for these; treat that as unset.
+        this.fgcolor = config.get("fgcolor") || "#ffffff";
+        this.bgcolor = config.get("bgcolor") || "#ff0000";
         this.pieBuilding = config.get("pieBuilding", false);
         this.noAnimate = config.get("noAnimate", false);
 
@@ -42,6 +47,12 @@ export class ConfigComponent {
                 break;
             case "chart-legend-space":
                 this.chartLegendSpace = config.get("chart-legend-space");
+                break;
+            case "live-window":
+                this.liveWindow = config.get("live-window");
+                break;
+            case "live-theme":
+                this.liveTheme = config.get("live-theme");
                 break;
             case "client":
                 this.client = config.get("client");
@@ -101,6 +112,10 @@ export class ConfigComponent {
         case "chartLegendSpace":
             configName = "chart-legend-space";
             // fall through
+        case "liveWindow":
+            if (key === "liveWindow")
+                configName = "live-window";
+            // fall through
         case "port":
             n = parseInt(data);
             if (!isNaN(n)) {
@@ -110,8 +125,23 @@ export class ConfigComponent {
             break;
         }
         if (ok) {
-            this.config.set(configName, n);
+            // Wait for typing to pause, otherwise entering 8098 would connect to
+            // 8, 80 and 809 on the way there.
+            if (key in this.timers) {
+                clearTimeout(this.timers[key]);
+            }
+            this.timers[key] = setTimeout(() => {
+                delete this.timers[key];
+                if (key === "port")
+                    this.config.set("portExplicit", true, false);
+                this.config.set(configName, n);
+            }, 500);
         }
+    }
+
+    updateTheme(theme: string) {
+        this.liveTheme = theme;
+        this.config.set("live-theme", theme);
     }
 
     updateBool(key: string, data: any) {

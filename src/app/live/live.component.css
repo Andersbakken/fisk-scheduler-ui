@@ -1,0 +1,83 @@
+.live-host {
+    --tip-bg: rgba(12, 15, 21, 0.96);
+    --tip-border: #333c4d;
+    --tip-text: #d7deea;
+    --tip-dim: #7c8699;
+    --tip-sep: #2a3242;
+    --tip-shadow: rgba(0, 0, 0, 0.45);
+    position: relative;
+    width: 100%;
+    margin-top: 8px;
+}
+
+.live-host.light {
+    --tip-bg: rgba(255, 255, 255, 0.97);
+    --tip-border: #d5dae3;
+    --tip-text: #1f2533;
+    --tip-dim: #667085;
+    --tip-sep: #e4e7ec;
+    --tip-shadow: rgba(16, 24, 40, 0.18);
+}
+
+canvas {
+    display: block;
+    border-radius: 6px;
+}
+
+.live-tooltip {
+    display: none;
+    position: absolute;
+    z-index: 10;
+    pointer-events: none;
+    max-width: 420px;
+    padding: 8px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--tip-border);
+    background: var(--tip-bg);
+    color: var(--tip-text);
+    font: 12px system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    line-height: 1.45;
+    box-shadow: 0 6px 20px var(--tip-shadow);
+}
+
+.live-tooltip ::ng-deep .h {
+    font-weight: 600;
+    font-size: 13px;
+    word-break: break-all;
+}
+
+.live-tooltip ::ng-deep .dim {
+    color: var(--tip-dim);
+    word-break: break-all;
+}
+
+.live-tooltip ::ng-deep .row {
+    display: flex;
+    gap: 12px;
+    justify-content: space-between;
+}
+
+.live-tooltip ::ng-deep .k {
+    color: var(--tip-dim);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.live-tooltip ::ng-deep .v {
+    text-align: right;
+}
+
+.live-tooltip ::ng-deep .sep {
+    height: 1px;
+    margin: 6px 0;
+    background: var(--tip-sep);
+}
+
+.live-tooltip ::ng-deep .sw {
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    margin-right: 6px;
+    border-radius: 2px;
+}

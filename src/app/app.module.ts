@@ -13,6 +13,7 @@ import { MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatDialogModule } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
+import { MatSelectModule } from '@angular/material/select';
 
 import { ColorPickerModule } from 'ngx-color-picker';
 
@@ -27,15 +28,17 @@ import { ConfigComponent } from './config/config.component';
 import { LogsComponent } from './logs/logs.component';
 import { LogComponent } from './log/log.component';
 import { PieChartComponent } from './pie-chart/pie-chart.component';
+import { LiveComponent } from './live/live.component';
 import { CompilersComponent, CompilersComponentDialog } from './compilers/compilers.component';
 import { BuilderInfoComponent } from './builder-info/builder-info.component';
 
 const appRoutes: Routes = [
+    { path: 'live', component: LiveComponent },
     { path: 'config', component: ConfigComponent },
     { path: 'pie-chart', component: PieChartComponent },
     { path: 'logs', component: LogsComponent },
     { path: 'compilers', component: CompilersComponent },
-    { path: '', redirectTo: '/pie-chart', pathMatch: 'full' }
+    { path: '', redirectTo: '/live', pathMatch: 'full' }
 ];
 
 @NgModule({
@@ -45,6 +48,7 @@ const appRoutes: Routes = [
         LogsComponent,
         LogComponent,
         PieChartComponent,
+        LiveComponent,
         CompilersComponent,
         CompilersComponentDialog,
         BuilderInfoComponent
@@ -60,6 +64,7 @@ const appRoutes: Routes = [
         MatDialogModule,
         MatInputModule,
         MatListModule,
+        MatSelectModule,
         MatSnackBarModule,
         MatTabsModule,
         RouterModule.forRoot(appRoutes)

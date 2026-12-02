@@ -45,13 +45,17 @@ export class WebSocketService {
     static websocketLocation(config: ConfigService, location: Location): WebSocketLocation {
         const host = config.get("scheduler", location.hostname);
         const secure = location.protocol === "https:";
-        let port = config.get("port", location.port || (secure ? 8098 : 8097));
-        if (secure && port === 8097) {
-            port = 8098;
-            config.set("port", port, false);
-        } else if (!secure && port === 8098) {
-            port = 8097;
-            config.set("port", port, false);
+        let port = parseInt(config.get("port"));
+        if (!port)
+            port = parseInt(location.port) || (secure ? 8098 : 8097);
+        // A port that was only ever filled in automatically follows the page's
+        // protocol: 8097 for ws, 8098 for wss. One typed on the config page is
+        // used as is, otherwise typing 8098 on an http page turns into 8097.
+        if (!config.get("portExplicit", false)) {
+            if (secure && port === 8097)
+                port = 8098;
+            else if (!secure && port === 8098)
+                port = 8097;
         }
         return { host, port, secure };
     }

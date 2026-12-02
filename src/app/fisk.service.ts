@@ -29,9 +29,14 @@ export class FiskService {
     constructor(private ws: WebSocketService, private backoff: BackoffService, private config: ConfigService, private httpClient: HttpClient) {
         const path = window.location.pathname.replace(/[^/]*$/, 'package.json');
 
-        this.httpClient.get(`${window.location.protocol}//${window.location.host}/${path}`, { responseType: "json" }).subscribe(res => {
-            if (res)
-                this.emit(this.dataListeners, { type: "uiInfo", package: res });
+        this.httpClient.get(`${window.location.protocol}//${window.location.host}/${path}`, { responseType: "json" }).subscribe({
+            next: res => {
+                if (res)
+                    this.emit(this.dataListeners, { type: "uiInfo", package: res });
+            },
+            // Only used to log the UI version; servers that answer every path
+            // with index.html make this fail, which is fine.
+            error: () => console.log("no package.json next to the UI")
         });
         const webSocketLocation = WebSocketService.websocketLocation(config, window.location);
 

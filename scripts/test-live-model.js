@@ -83,6 +83,9 @@ test("scheduled, started, finished", () => {
     m.handle({ type: "jobStarted", id: 1, client, builder: { ip: b.ip, port: b.port } }, T0 + 100);
     const c = m.sortedClients()[0];
     assert.strictEqual(c.compiling, 1);
+    // Compiles count toward hit rates when they start, like hits do.
+    assert.strictEqual(c.totalCompiles, 1);
+    assert.strictEqual(m.sessionStarted, 1);
     assert.strictEqual(c.scheduled, 0);
     assert.strictEqual(m.compilingCount, 1);
     m.handle({ type: "jobFinished", id: 1, compileDuration: 1500, cacheHits: 0 }, T0 + 1600);
@@ -273,6 +276,45 @@ test("history samples per client and outcome", () => {
     assert.strictEqual(s.hits, 1);
     assert.strictEqual(s.capacity, 4);
     assert.strictEqual(s.compiling.get(m.sortedClients()[0]), 1);
+});
+
+test("hit rates count compiles when they start", () => {
+    const { m } = model();
+    const b = builder({ slots: 8 });
+    m.handle(b, T0);
+    // One hit and one compile that is still running: 50%, not 100%.
+    sched(m, 1, b, {}, client, T0);
+    m.handle({ type: "cacheHit", id: 1, client, builder: { ip: b.ip, port: b.port } }, T0 + 20);
+    sched(m, 2, b, {}, client, T0);
+    m.handle({ type: "jobStarted", id: 2, client, builder: { ip: b.ip, port: b.port } }, T0 + 80);
+    const c = m.sortedClients()[0];
+    const lb = m.sortedBuilders()[0];
+    assert.strictEqual(c.totalHits / (c.totalHits + c.totalCompiles), 0.5);
+    assert.strictEqual(lb.totalHits / (lb.totalHits + lb.totalCompiles), 0.5);
+    assert.strictEqual(m.sessionHits / (m.sessionHits + m.sessionStarted), 0.5);
+    const w = m.windowStats(60, T0 + 100);
+    assert.strictEqual(w.hitRate, 0.5);
+    // Finishing it must not count it again.
+    m.handle({ type: "jobFinished", id: 2, compileDuration: 5000 }, T0 + 5000);
+    assert.strictEqual(c.totalCompiles, 1);
+    assert.strictEqual(lb.totalCompiles, 1);
+});
+
+test("clients sharing a name get their host appended", () => {
+    const { m } = model();
+    const b = builder({ slots: 8 });
+    m.handle(b, T0);
+    const agent = (id, ip) => ({ name: "-Release", hostname: `ci-agent-nrdp-i-${id}`, ip, user: "jenkins" });
+    sched(m, 1, b, {}, agent("0aa", "10.2.0.1"), T0);
+    assert.strictEqual(m.sortedClients()[0].displayName, "dev:jenkins-Release");
+    sched(m, 2, b, {}, agent("0bb", "10.2.0.2"), T0);
+    assert.deepStrictEqual(m.sortedClients().map(c => c.displayName),
+                           ["dev:jenkins-Release @0aa", "dev:jenkins-Release @0bb"]);
+    // Same host name on two ips falls back to the ip.
+    sched(m, 3, b, {}, { name: "x", hostname: "", ip: "10.3.0.1", user: "u" }, T0);
+    sched(m, 4, b, {}, { name: "x", hostname: "", ip: "10.3.0.2", user: "u" }, T0);
+    const xs = m.sortedClients().filter(c => c.baseName === "x").map(c => c.displayName);
+    assert.deepStrictEqual(xs, ["x @10.3.0.1", "x @10.3.0.2"]);
 });
 
 test("client names", () => {

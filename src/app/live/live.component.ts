@@ -22,6 +22,7 @@ export class LiveComponent implements AfterViewInit, OnDestroy {
     private onResize = () => this.resize();
     private mouse: { x: number; y: number } = undefined;
     private lastTooltip = 0;
+    private lastSize = "";
     private darkQuery: MediaQueryList = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : undefined;
     private onSystemTheme = () => this.applyTheme();
 
@@ -44,12 +45,13 @@ export class LiveComponent implements AfterViewInit, OnDestroy {
             canvas.addEventListener("click", e => this.onClick(e));
             canvas.addEventListener("dblclick", e => this.onDoubleClick(e));
             canvas.addEventListener("contextmenu", e => this.onContextMenu(e));
-            this.resize();
-            // The tab animation can move us after the first layout.
-            setTimeout(() => this.resize(), 400);
             const frame = (ts: number) => {
                 if (this.destroyed)
                     return;
+                // Checked every frame: when switching tabs the previous page
+                // is still above us for a moment, and nothing fires when it
+                // goes away.
+                this.resize();
                 const now = Date.now();
                 this.renderer.draw(now);
                 if (this.mouse && now - this.lastTooltip > 200)
@@ -93,7 +95,12 @@ export class LiveComponent implements AfterViewInit, OnDestroy {
         const rect = host.getBoundingClientRect();
         const width = host.clientWidth;
         const height = Math.max(420, window.innerHeight - rect.top - 24);
-        this.renderer.resize(width, height, window.devicePixelRatio || 1);
+        const dpr = window.devicePixelRatio || 1;
+        const size = `${width}x${height}@${dpr}`;
+        if (size === this.lastSize)
+            return;
+        this.lastSize = size;
+        this.renderer.resize(width, height, dpr);
     }
 
     private pos(e: MouseEvent): { x: number; y: number } {
@@ -280,7 +287,7 @@ export class LiveComponent implements AfterViewInit, OnDestroy {
             parts.push(`<div class="h">Cache hits</div>`);
             parts.push(row("last 10s", `${hit(w10.hits)} / ${w10.started} compiles${rate(w10.hits, w10.started)}`));
             parts.push(row("last 60s", `${hit(w60.hits)} / ${w60.started} compiles${rate(w60.hits, w60.started)}`));
-            parts.push(row("this session", `${hit(m.sessionHits)} / ${m.sessionCompiles} compiles${rate(m.sessionHits, m.sessionCompiles)}`));
+            parts.push(row("this session", `${hit(m.sessionHits)} / ${m.sessionStarted} compiles${rate(m.sessionHits, m.sessionStarted)}`));
             if (st.cacheHits !== undefined)
                 parts.push(row("scheduler lifetime", `${hit(st.cacheHits)} / ${(st.jobsStarted || 0).toLocaleString()} compiles${rate(st.cacheHits, st.jobsStarted || 0)}`));
             parts.push(`<div class="sep"></div>`);

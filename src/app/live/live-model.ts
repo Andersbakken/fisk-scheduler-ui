@@ -13,6 +13,9 @@ export interface LiveClient {
     name: string;
     hostname: string;
     user: string;
+    // Name from the client, e.g. a CI job. Several machines can share one.
+    baseName: string;
+    // baseName plus enough of the host to tell same-named clients apart.
     displayName: string;
     url?: string;
     color: string;
@@ -21,6 +24,8 @@ export interface LiveClient {
     compiling: number;
     scheduled: number;
     totalHits: number;
+    // Counted when the compile starts, the same moment a hit is counted, so
+    // hits / (hits + compiles) is not skewed by compiles still running.
     totalCompiles: number;
     totalFailures: number;
     firstSeen: number;
@@ -51,6 +56,8 @@ export interface LiveBuilder {
     cellFx: Array<{ outcome: Outcome; client: LiveClient; t: number } | undefined>;
     overflow: LiveJob[];
     totalHits: number;
+    // Counted when the compile starts, the same moment a hit is counted, so
+    // hits / (hits + compiles) is not skewed by compiles still running.
     totalCompiles: number;
     totalFailures: number;
     lastHit: number;
@@ -144,6 +151,8 @@ export class LiveModel {
     sessionStart = Date.now();
     sessionHits = 0;
     sessionCompiles = 0;
+    // Compiles started this session; the denominator for hit rates.
+    sessionStarted = 0;
     sessionFailures = 0;
     sessionDropped = 0;
     compileMsEma = 0;
@@ -178,7 +187,7 @@ export class LiveModel {
         this.stats = undefined;
         this.pending = { hits: 0, compiled: 0, failed: 0 };
         this.sessionStart = Date.now();
-        this.sessionHits = this.sessionCompiles = this.sessionFailures = this.sessionDropped = 0;
+        this.sessionHits = this.sessionCompiles = this.sessionStarted = this.sessionFailures = this.sessionDropped = 0;
         this.compileMsEma = 0;
         this.prediction = { hits: 0, misses: 0, unpredictedHits: 0 };
         this.hasPredictions = this.hasReleases = false;
@@ -440,6 +449,10 @@ export class LiveModel {
             ++bucket.waitN;
             if (job.predictedHit)
                 ++this.prediction.misses;
+            ++this.sessionStarted;
+            ++job.client.totalCompiles;
+            if (job.builder)
+                ++job.builder.totalCompiles;
         }
         job.client.lastActive = now;
         if (this.stats)
@@ -518,10 +531,6 @@ export class LiveModel {
                 ++b.totalHits;
                 b.lastHit = now;
             }
-        } else if (outcome === "compiled") {
-            ++client.totalCompiles;
-            if (b)
-                ++b.totalCompiles;
         } else if (outcome === "failed") {
             ++client.totalFailures;
             if (b)
@@ -619,7 +628,7 @@ export class LiveModel {
         const parsed = parseClientName(info);
         c = {
             key, ip, name, hostname: info.hostname || "", user: info.user || "",
-            displayName: parsed.name, url: parsed.url, color: "", fg: "",
+            baseName: parsed.name, displayName: parsed.name, url: parsed.url, color: "", fg: "",
             jobs: new Set(), compiling: 0, scheduled: 0,
             totalHits: 0, totalCompiles: 0, totalFailures: 0,
             firstSeen: now, lastActive: now, lastHit: 0
@@ -632,7 +641,7 @@ export class LiveModel {
 
     private colorClient(c: LiveClient): void {
         const h = this.highlight;
-        if (h.name && h.bg && (h.name === c.ip || h.name === c.name || h.name === c.hostname || h.name === c.displayName)) {
+        if (h.name && h.bg && (h.name === c.ip || h.name === c.name || h.name === c.hostname || h.name === c.baseName || h.name === c.displayName)) {
             c.color = h.bg;
             c.fg = h.fg || textColorFor(h.bg);
             return;
@@ -700,6 +709,35 @@ export class LiveModel {
         this.sortedClientsCache = undefined;
         this.sortedBuildersCache = undefined;
         this.labelBuilders();
+        this.labelClients();
+    }
+
+    // CI agents often run the same job name; add the shortest trailing part of
+    // the host name (or the ip) that tells such clients apart.
+    private labelClients(): void {
+        const groups = new Map<string, LiveClient[]>();
+        this.clients.forEach(c => {
+            const list = groups.get(c.baseName) || [];
+            list.push(c);
+            groups.set(c.baseName, list);
+        });
+        groups.forEach((list, base) => {
+            if (list.length === 1) {
+                list[0].displayName = base;
+                return;
+            }
+            const parts = list.map(c => (c.hostname || c.ip).split("-"));
+            const longest = Math.max(...parts.map(p => p.length));
+            let tags: string[] = [];
+            for (let n = 1; n <= longest; ++n) {
+                tags = parts.map(p => p.slice(-n).join("-"));
+                if (new Set(tags).size === tags.length)
+                    break;
+            }
+            if (new Set(tags).size !== tags.length)
+                tags = list.map(c => `${c.hostname || ""} ${c.ip}`.trim());
+            list.forEach((c, i) => c.displayName = `${base} @${tags[i]}`);
+        });
     }
 
     // Names are often not unique (every builder called "builder"), so fall back

@@ -193,9 +193,20 @@ export class PieChartComponent implements OnDestroy {
 
             const frameMs = (1 / 60) * 1000;
             let last = 0;
+            let lastTop: number = undefined;
             const animate = ts => {
                 if (this.destroyed)
                     return;
+
+                // The size was measured when the tab opened, while the previous
+                // page could still be in the document above us. Re-measure
+                // whenever our position changes.
+                const top = canvas.getBoundingClientRect().top;
+                if (top !== lastTop) {
+                    lastTop = top;
+                    this._onResize();
+                    this.changeRef.detectChanges();
+                }
 
                 const legendSpace = this.config.get("chart-legend-space", 400);
                 const legendX = this.view.width - legendSpace + 10;

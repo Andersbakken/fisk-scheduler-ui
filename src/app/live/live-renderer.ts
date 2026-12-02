@@ -176,7 +176,7 @@ export class LiveRenderer {
         const lifeStarted = stats ? stats.jobsStarted || 0 : 0;
         const lifeRate = lifeHits + lifeStarted ? lifeHits / (lifeHits + lifeStarted) : 0;
         const avgCompile = w60.avgCompileMs || m.compileMsEma;
-        const sessionRate = m.sessionHits + m.sessionCompiles ? m.sessionHits / (m.sessionHits + m.sessionCompiles) : 0;
+        const sessionRate = m.sessionHits + m.sessionStarted ? m.sessionHits / (m.sessionHits + m.sessionStarted) : 0;
 
         type Tile = { key: string; label: string; value: string; sub: string; color?: string; bar?: Array<[number, string]>; prio: number };
         const tiles: Tile[] = [
@@ -596,10 +596,11 @@ export class LiveRenderer {
             }
 
             // Session hit ratio for this builder.
-            const total = b.totalHits + b.totalCompiles + b.totalFailures;
+            // Failed compiles are part of totalCompiles too.
+            const total = b.totalHits + b.totalCompiles;
             const by = t.y + t.h - 7;
             if (total) {
-                this.ratioBar(t.x + 6, by, t.w - 12, 3, [[b.totalHits, Palette.hit], [b.totalCompiles, withAlpha(Palette.compile, 0.7)], [b.totalFailures, Palette.fail]]);
+                this.ratioBar(t.x + 6, by, t.w - 12, 3, [[b.totalHits, Palette.hit], [Math.max(0, b.totalCompiles - b.totalFailures), withAlpha(Palette.compile, 0.7)], [Math.min(b.totalFailures, b.totalCompiles), Palette.fail]]);
             } else {
                 ctx.fillStyle = Palette.cellEmpty;
                 ctx.fillRect(t.x + 6, by, t.w - 12, 3);

@@ -654,7 +654,8 @@ export class LiveRenderer {
         this.panel(r);
         const all = this.model.sortedClients();
         const activeCount = all.filter(c => c.jobs.size).length;
-        this.title(r, `Clients (${activeCount} active)`, []);
+        const titleText = `Clients (${activeCount} active)`;
+        this.title(r, titleText, []);
         this.rows = [];
         this.rowByClient.clear();
         this.moreRow = undefined;
@@ -670,8 +671,22 @@ export class LiveRenderer {
             list = all.filter(c => c.jobs.size || c === this.focus);
         let hidden = all.length - list.length;
         if (list.length > fit) {
-            hidden += list.length - (fit - 1);
-            list = list.slice(0, fit - 1);
+            hidden += list.length - fit;
+            list = list.slice(0, fit);
+        }
+
+        // Note about hidden clients goes in the header, next to the title.
+        // Particles for hidden clients fly to it.
+        if (hidden > 0) {
+            const nx = r.x + 10 + this.measure(titleText, `600 12px ${Font}`) + 8;
+            ctx.fillStyle = Palette.dim;
+            ctx.font = `11px ${Font}`;
+            const shown = new Set(list);
+            const onlyIdle = all.every(c => shown.has(c) || !c.jobs.size);
+            const note = this.fit(`+${hidden} ${onlyIdle ? "idle " : ""}hidden`, Math.max(0, r.x + r.w - 10 - nx));
+            ctx.fillText(note, nx, r.y + 19);
+            this.moreRow = { x: nx, y: r.y + 6, w: this.measure(note, ctx.font), h: 18 };
+            this.rows.push(this.moreRow);
         }
 
         const capacity = Math.max(1, this.model.capacity);
@@ -740,14 +755,6 @@ export class LiveRenderer {
             ctx.globalAlpha = 1;
         });
 
-        if (hidden > 0) {
-            const y = listY + list.length * RowH;
-            this.moreRow = { x, y, w, h: RowH - 4 };
-            this.rows.push(this.moreRow);
-            ctx.fillStyle = Palette.dim;
-            ctx.font = `12px ${Font}`;
-            ctx.fillText(`+${hidden} more (idle clients hidden)`, x + 12, y + 22);
-        }
     }
 
     // ---------------------------------------------------------------- feed
